@@ -1,6 +1,9 @@
+# CPU-only PyTorch on Linux hosts (keeps the deployed install small); macOS wheels are unaffected.
+--extra-index-url https://download.pytorch.org/whl/cpu
 torch==2.11.0
 open_clip_torch==3.3.0
 streamlit==1.65.0
+plotly==7.2.0
 pillow==12.1.1
 numpy==2.2.6
 pandas==2.3.3

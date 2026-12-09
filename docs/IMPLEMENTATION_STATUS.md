@@ -2,30 +2,24 @@
 
 ## Implemented
 
-- Uploaded PNG/JPEG validation and optional read-only CholecSeg8k browser.
-- Exact original-frame filtering; masks are excluded.
+- Four pages, no sidebar: 1 · Learn, 2 · Explore, 3 · Experiment (the three Bloom's levels) and How it's built.
+- Learn: the task, a static heatmap beside the questions it cannot answer, design goals, six CLIP ideas with a pipeline diagram, a live attention versus Grad-CAM pair, colour-reading notes, and a four-question quiz in a collapsed section.
+- Explore: frame picker with optional upload, ground-truth switch, ranking chart with click-to-target, one hoverable map (Grad-CAM or attention), display options.
+- Experiment: prompt presets and editor, live scoring on the 24 frames with chance level and a sign-test verdict, per-class and per-frame details, conclusion log with download.
+- How it's built: stack diagram, timings measured live, the benchmark finding, limitations.
+- Developer view on every figure: live source, live data, reproduction snippet.
+- 24 bundled sample frames with ground truth.
 - Real OpenCLIP RN50 `openai` checkpoint loading and local ignored cache.
-- Canonical 11-class, five-template prompt ensemble and cosine ranking.
-- Top-3, all-class chart/table, model timing, device, and cache reporting.
-- Independent class selection and gradient-derived RN50 `layer4[-1]` Grad-CAM.
-- Model-view-aligned overlays and immediate opacity adjustment.
-- Explicit failure for zero/non-finite CAMs.
-- Model/resource and detached result caching.
-- Fine-tuned checkpoint/metadata compatibility validator.
 
-## Tested
+## Out of scope
 
-Actual commands and host-specific outcomes are recorded after verification in this file's **Verification record** section.
+- Fine-tuning and any fine-tuned comparison. The checkpoint validator and its tests remain in the code but are not used by the interface.
 
-## Partially functional
+## Not verified
 
-- Fine-tuned checkpoint compatibility can be checked, but fine-tuned prediction and side-by-side UI are intentionally not active.
-- MPS selection exists for portable inference, but the current host reports MPS unavailable. CPU is the verified gradient path.
-
-## Future
-
-- Fine-tuned adapter inference, sigmoid thresholds, and same-image side-by-side CAM comparison.
-- Formal calibration and broader held-out-video evaluation.
+- MPS and CUDA paths. CPU is the verified path.
+- Hosted deployment. The site has only been run locally; see the README for what was checked towards deployment.
+- The colour palettes have not been run through an automated colour-vision check.
 
 ## Verification record
 
@@ -45,3 +39,27 @@ Verified on 2026-10-31 in Conda environment `vlm`:
 - Existing parent checkpoint plus exact metadata: compatibility validator returned `(True, "compatible")`; it is not enabled by default or copied into this project.
 
 Timings are one measured run on this host, not real-time performance claims.
+
+Verified on 2026-12-09 in Conda environment `vlm` (CPU), after the teaching levels were added:
+
+- Plotly 7.2.0 added; other versions unchanged.
+- Test suite: 30 passed, including Streamlit `AppTest` runs of all three levels with the real model.
+- `scripts/smoke_test.py --with-gradcam` reproduced the 2026-10-31 values exactly: liver 0.277491, grasper 0.265969, mean absolute map difference 0.124064.
+- Attention-pool read-out: weights sum to 1 and the recomputed embedding matches the encoder output.
+- Browser check in headless Chrome: all three levels render, hovering a map shows the tooltip, and clicking a class in the score chart retargets the map.
+- Benchmark with default prompts on the 24 sample frames: mean AP 0.44 (random 0.56), top-1 present 12% (random 45%), heatmap pointing 32% (random cell 28%).
+
+Verified on 2026-12-09, towards deployment (before the interface was simplified):
+
+- Test suite: 32 passed.
+- Pinned requirements resolve for Linux x86-64, Python 3.10, with `torch 2.11.0+cpu`.
+- A fresh weight download from the Hugging Face Hub (396 MB) loads and reproduces the cached checkpoint's scores.
+- Peak memory with freshly downloaded weights: about 1.2 GB.
+- Across the 24 sample frames, the Grad-CAM peak relative to the frame's strongest class averages 0.74 for present structures and 0.74 for absent ones.
+- Descriptive wordings: mean AP 0.50, 17 frames better and 7 worse than the default prompts (sign test p = 0.06).
+
+Verified on 2026-12-09 after the interface was simplified to four pages:
+
+- Test suite: 32 passed, including `AppTest` runs of all four pages with the real model.
+- Headless Chrome: each page renders; clicking a class row retargets the map; hovering shows the tooltip; the next-frame button updates scores and map.
+- Descriptive wordings with the offset removed: mean AP 0.67, 22 frames better and 2 worse than the default prompts.

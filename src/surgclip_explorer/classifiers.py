@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import hashlib
 import json
 import time
 from abc import ABC, abstractmethod
@@ -13,9 +14,70 @@ import torch.nn.functional as F
 from PIL import Image
 from torch import nn
 
+from .attention import AttentionPoolResult, compute_attention_pool
 from .config import PROMPT_TEMPLATES, SURGICAL_CLASSES
-from .gradcam import GradCAMResult, compute_gradcam
+from .gradcam import GradCAMResult, MultiCAMResult, compute_gradcam, compute_gradcam_multi
 from .model_loader import load_openclip_rn50, select_device
+
+MAX_TEMPLATES = 12
+MAX_PROMPT_CHARS = 200
+
+
+@dataclass(frozen=True)
+class PromptSet:
+    """The text side of zero-shot classification: templates x one wording per class."""
+
+    name: str
+    templates: tuple[str, ...]
+    wordings: tuple[str, ...]
+
+    @classmethod
+    def default(cls) -> "PromptSet":
+        return cls("Default ensemble", tuple(PROMPT_TEMPLATES), tuple(SURGICAL_CLASSES))
+
+    def problems(self) -> list[str]:
+        issues = []
+        if not self.templates:
+            issues.append("Add at least one prompt template.")
+        if len(self.templates) > MAX_TEMPLATES:
+            issues.append(f"Use at most {MAX_TEMPLATES} templates.")
+        for template in self.templates:
+            if template.count("{}") != 1 or "{" in template.replace("{}", "") or "}" in template.replace("{}", ""):
+                issues.append(f"Each template needs exactly one {{}} placeholder and no other braces: “{template}”.")
+            elif len(template) > MAX_PROMPT_CHARS:
+                issues.append(f"A template is longer than {MAX_PROMPT_CHARS} characters: “{template[:40]}…”.")
+        if len(self.wordings) != len(SURGICAL_CLASSES):
+            issues.append(f"Provide one wording for each of the {len(SURGICAL_CLASSES)} classes.")
+        for class_name, wording in zip(SURGICAL_CLASSES, self.wordings):
+            if not wording.strip():
+                issues.append(f"The wording for “{class_name}” is empty.")
+            elif len(wording) > MAX_PROMPT_CHARS:
+                issues.append(f"The wording for “{class_name}” is longer than {MAX_PROMPT_CHARS} characters.")
+        return issues
+
+    def prompts_for(self, class_index: int) -> list[str]:
+        return [template.replace("{}", self.wordings[class_index]) for template in self.templates]
+
+    @property
+    def key(self) -> str:
+        payload = json.dumps([list(self.templates), list(self.wordings)], ensure_ascii=False)
+        return hashlib.sha256(payload.encode("utf-8")).hexdigest()[:16]
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "name": self.name,
+            "templates": list(self.templates),
+            "wordings": dict(zip(SURGICAL_CLASSES, self.wordings)),
+        }
+
+
+@dataclass(frozen=True)
+class TextBank:
+    """Encoded prompts: one embedding per class plus the per-prompt embeddings behind it."""
+
+    prompt_set: PromptSet
+    class_embeddings: torch.Tensor  # (classes, dim), unit length
+    prompt_embeddings: torch.Tensor  # (classes, templates, dim), unit length
 
 
 @dataclass(frozen=True)
@@ -61,22 +123,54 @@ class ZeroShotCLIPAdapter(SurgicalModelAdapter):
             parameter.requires_grad_(False)
         self.model_name = model_name
         self.pretrained = pretrained
-        self.text_embeddings = self._build_text_embeddings()
+        self.default_bank = self.encode_prompt_set(PromptSet.default())
+        self.text_embeddings = self.default_bank.class_embeddings
+        self.logit_scale = float(self.model.logit_scale.exp().item())
         self.load_ms = (time.perf_counter() - start) * 1000.0
 
     @property
     def identity(self) -> str:
         return f"open_clip:{self.model_name}:{self.pretrained}:zero-shot"
 
-    def _build_text_embeddings(self) -> torch.Tensor:
-        class_embeddings = []
+    def encode_texts(self, texts: list[str]) -> torch.Tensor:
+        """Encode arbitrary text into unit-length embeddings, shape (len(texts), dim)."""
         with torch.no_grad():
-            for class_name in self.class_names:
-                prompts = [template.format(class_name) for template in PROMPT_TEMPLATES]
-                tokens = self.tokenizer(prompts).to(self.device)
-                prompt_features = F.normalize(self.model.encode_text(tokens).float(), dim=-1)
-                class_embeddings.append(F.normalize(prompt_features.mean(dim=0), dim=-1))
-        return torch.stack(class_embeddings, dim=0)
+            tokens = self.tokenizer(texts).to(self.device)
+            return F.normalize(self.model.encode_text(tokens).float(), dim=-1)
+
+    def encode_prompt_set(self, prompt_set: PromptSet) -> TextBank:
+        """Prompt ensembling: embed every prompt, average per class, renormalise."""
+        issues = prompt_set.problems()
+        if issues:
+            raise ValueError(" ".join(issues))
+        per_class = [
+            self.encode_texts(prompt_set.prompts_for(class_index)) for class_index in range(len(self.class_names))
+        ]
+        prompt_embeddings = torch.stack(per_class, dim=0)
+        class_embeddings = F.normalize(prompt_embeddings.mean(dim=1), dim=-1)
+        return TextBank(prompt_set, class_embeddings, prompt_embeddings)
+
+    def embed_image(self, image: Image.Image) -> torch.Tensor:
+        """Unit-length image embedding, shape (dim,)."""
+        with torch.no_grad():
+            tensor = self.preprocess(image).unsqueeze(0).to(self.device)
+            return F.normalize(self.model.encode_image(tensor).float(), dim=-1)[0]
+
+    def gradcam_multi(self, image: Image.Image, text_embeddings: torch.Tensor) -> MultiCAMResult:
+        """Signed 7x7 Grad-CAM grids for every row of ``text_embeddings``."""
+        return compute_gradcam_multi(
+            model=self.model,
+            preprocess=self.preprocess,
+            image=image,
+            text_embeddings=text_embeddings,
+            device=self.gradcam_device,
+        )
+
+    def attention_pool(self, image: Image.Image) -> AttentionPoolResult:
+        """Class-agnostic attention weights of the encoder's final pooling layer."""
+        return compute_attention_pool(
+            model=self.model, preprocess=self.preprocess, image=image, device=self.device
+        )
 
     def predict(self, image: Image.Image) -> PredictionResult:
         start = time.perf_counter()

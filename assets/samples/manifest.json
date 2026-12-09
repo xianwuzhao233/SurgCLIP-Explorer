@@ -1,0 +1,670 @@
+{
+  "dataset": "CholecSeg8k",
+  "citation": "Hong et al., CholecSeg8k: A Semantic Segmentation Dataset for Laparoscopic Cholecystectomy Based on Cholec80, arXiv:2012.12453 (2020).",
+  "license_note": "CholecSeg8k is distributed under CC BY-NC-SA 4.0. Verify the terms on the dataset page before redistributing these frames.",
+  "ground_truth": "Class presence and label maps are computed on the 224x224 centre-cropped model view. A class counts as present when it covers at least 0.5% of that view.",
+  "presence_threshold": 0.005,
+  "classes": [
+    "abdominal wall",
+    "liver",
+    "gastrointestinal tract",
+    "fat",
+    "grasper",
+    "connective tissue",
+    "cystic duct",
+    "L-hook electrocautery",
+    "gallbladder",
+    "hepatic vein",
+    "liver ligament"
+  ],
+  "samples": [
+    {
+      "id": "sample_01",
+      "title": "Sample 01",
+      "image": "sample_01.jpg",
+      "labels": "sample_01_labels.png",
+      "source": "video01/video01_00080/frame_100_endo.png",
+      "area_fraction": {
+        "abdominal wall": 0.0,
+        "liver": 0.5789,
+        "gastrointestinal tract": 0.0408,
+        "fat": 0.103,
+        "grasper": 0.0,
+        "connective tissue": 0.0,
+        "cystic duct": 0.0,
+        "L-hook electrocautery": 0.0,
+        "gallbladder": 0.2772,
+        "hepatic vein": 0.0,
+        "liver ligament": 0.0
+      },
+      "present": [
+        "liver",
+        "gastrointestinal tract",
+        "fat",
+        "gallbladder"
+      ]
+    },
+    {
+      "id": "sample_02",
+      "title": "Sample 02",
+      "image": "sample_02.jpg",
+      "labels": "sample_02_labels.png",
+      "source": "video01/video01_14859/frame_14859_endo.png",
+      "area_fraction": {
+        "abdominal wall": 0.099,
+        "liver": 0.344,
+        "gastrointestinal tract": 0.0,
+        "fat": 0.0,
+        "grasper": 0.0389,
+        "connective tissue": 0.1576,
+        "cystic duct": 0.0,
+        "L-hook electrocautery": 0.0575,
+        "gallbladder": 0.2933,
+        "hepatic vein": 0.0,
+        "liver ligament": 0.0
+      },
+      "present": [
+        "abdominal wall",
+        "liver",
+        "grasper",
+        "connective tissue",
+        "L-hook electrocautery",
+        "gallbladder"
+      ]
+    },
+    {
+      "id": "sample_03",
+      "title": "Sample 03",
+      "image": "sample_03.jpg",
+      "labels": "sample_03_labels.png",
+      "source": "video09/video09_00832/frame_832_endo.png",
+      "area_fraction": {
+        "abdominal wall": 0.3715,
+        "liver": 0.1476,
+        "gastrointestinal tract": 0.0826,
+        "fat": 0.2023,
+        "grasper": 0.0,
+        "connective tissue": 0.0,
+        "cystic duct": 0.0,
+        "L-hook electrocautery": 0.0,
+        "gallbladder": 0.0,
+        "hepatic vein": 0.0,
+        "liver ligament": 0.1948
+      },
+      "present": [
+        "abdominal wall",
+        "liver",
+        "gastrointestinal tract",
+        "fat",
+        "liver ligament"
+      ]
+    },
+    {
+      "id": "sample_04",
+      "title": "Sample 04",
+      "image": "sample_04.jpg",
+      "labels": "sample_04_labels.png",
+      "source": "video09/video09_00912/frame_912_endo.png",
+      "area_fraction": {
+        "abdominal wall": 0.3636,
+        "liver": 0.2221,
+        "gastrointestinal tract": 0.0518,
+        "fat": 0.2568,
+        "grasper": 0.0,
+        "connective tissue": 0.0,
+        "cystic duct": 0.0,
+        "L-hook electrocautery": 0.0,
+        "gallbladder": 0.0,
+        "hepatic vein": 0.0,
+        "liver ligament": 0.1013
+      },
+      "present": [
+        "abdominal wall",
+        "liver",
+        "gastrointestinal tract",
+        "fat",
+        "liver ligament"
+      ]
+    },
+    {
+      "id": "sample_05",
+      "title": "Sample 05",
+      "image": "sample_05.jpg",
+      "labels": "sample_05_labels.png",
+      "source": "video12/video12_15750/frame_15790_endo.png",
+      "area_fraction": {
+        "abdominal wall": 0.2282,
+        "liver": 0.239,
+        "gastrointestinal tract": 0.0178,
+        "fat": 0.2251,
+        "grasper": 0.0175,
+        "connective tissue": 0.0788,
+        "cystic duct": 0.0,
+        "L-hook electrocautery": 0.0636,
+        "gallbladder": 0.101,
+        "hepatic vein": 0.008,
+        "liver ligament": 0.0
+      },
+      "present": [
+        "abdominal wall",
+        "liver",
+        "gastrointestinal tract",
+        "fat",
+        "grasper",
+        "connective tissue",
+        "L-hook electrocautery",
+        "gallbladder",
+        "hepatic vein"
+      ]
+    },
+    {
+      "id": "sample_06",
+      "title": "Sample 06",
+      "image": "sample_06.jpg",
+      "labels": "sample_06_labels.png",
+      "source": "video12/video12_15830/frame_15890_endo.png",
+      "area_fraction": {
+        "abdominal wall": 0.1789,
+        "liver": 0.3486,
+        "gastrointestinal tract": 0.0034,
+        "fat": 0.1872,
+        "grasper": 0.0198,
+        "connective tissue": 0.0671,
+        "cystic duct": 0.0,
+        "L-hook electrocautery": 0.0604,
+        "gallbladder": 0.104,
+        "hepatic vein": 0.0094,
+        "liver ligament": 0.0
+      },
+      "present": [
+        "abdominal wall",
+        "liver",
+        "fat",
+        "grasper",
+        "connective tissue",
+        "L-hook electrocautery",
+        "gallbladder",
+        "hepatic vein"
+      ]
+    },
+    {
+      "id": "sample_07",
+      "title": "Sample 07",
+      "image": "sample_07.jpg",
+      "labels": "sample_07_labels.png",
+      "source": "video17/video17_01643/frame_1643_endo.png",
+      "area_fraction": {
+        "abdominal wall": 0.3241,
+        "liver": 0.203,
+        "gastrointestinal tract": 0.0364,
+        "fat": 0.2139,
+        "grasper": 0.0063,
+        "connective tissue": 0.0,
+        "cystic duct": 0.0066,
+        "L-hook electrocautery": 0.0,
+        "gallbladder": 0.2097,
+        "hepatic vein": 0.0,
+        "liver ligament": 0.0
+      },
+      "present": [
+        "abdominal wall",
+        "liver",
+        "gastrointestinal tract",
+        "fat",
+        "grasper",
+        "cystic duct",
+        "gallbladder"
+      ]
+    },
+    {
+      "id": "sample_08",
+      "title": "Sample 08",
+      "image": "sample_08.jpg",
+      "labels": "sample_08_labels.png",
+      "source": "video17/video17_01963/frame_1983_endo.png",
+      "area_fraction": {
+        "abdominal wall": 0.7381,
+        "liver": 0.0469,
+        "gastrointestinal tract": 0.0,
+        "fat": 0.215,
+        "grasper": 0.0,
+        "connective tissue": 0.0,
+        "cystic duct": 0.0,
+        "L-hook electrocautery": 0.0,
+        "gallbladder": 0.0,
+        "hepatic vein": 0.0,
+        "liver ligament": 0.0
+      },
+      "present": [
+        "abdominal wall",
+        "liver",
+        "fat"
+      ]
+    },
+    {
+      "id": "sample_09",
+      "title": "Sample 09",
+      "image": "sample_09.jpg",
+      "labels": "sample_09_labels.png",
+      "source": "video18/video18_00979/frame_1020_endo.png",
+      "area_fraction": {
+        "abdominal wall": 0.0,
+        "liver": 0.3908,
+        "gastrointestinal tract": 0.0158,
+        "fat": 0.18,
+        "grasper": 0.0505,
+        "connective tissue": 0.0,
+        "cystic duct": 0.0,
+        "L-hook electrocautery": 0.0639,
+        "gallbladder": 0.299,
+        "hepatic vein": 0.0,
+        "liver ligament": 0.0
+      },
+      "present": [
+        "liver",
+        "gastrointestinal tract",
+        "fat",
+        "grasper",
+        "L-hook electrocautery",
+        "gallbladder"
+      ]
+    },
+    {
+      "id": "sample_10",
+      "title": "Sample 10",
+      "image": "sample_10.jpg",
+      "labels": "sample_10_labels.png",
+      "source": "video18/video18_01139/frame_1159_endo.png",
+      "area_fraction": {
+        "abdominal wall": 0.0007,
+        "liver": 0.3073,
+        "gastrointestinal tract": 0.0,
+        "fat": 0.2869,
+        "grasper": 0.0423,
+        "connective tissue": 0.0,
+        "cystic duct": 0.0,
+        "L-hook electrocautery": 0.1288,
+        "gallbladder": 0.2325,
+        "hepatic vein": 0.0,
+        "liver ligament": 0.0
+      },
+      "present": [
+        "liver",
+        "fat",
+        "grasper",
+        "L-hook electrocautery",
+        "gallbladder"
+      ]
+    },
+    {
+      "id": "sample_11",
+      "title": "Sample 11",
+      "image": "sample_11.jpg",
+      "labels": "sample_11_labels.png",
+      "source": "video20/video20_03260/frame_3260_endo.png",
+      "area_fraction": {
+        "abdominal wall": 0.1076,
+        "liver": 0.4077,
+        "gastrointestinal tract": 0.0678,
+        "fat": 0.1712,
+        "grasper": 0.0712,
+        "connective tissue": 0.0,
+        "cystic duct": 0.0,
+        "L-hook electrocautery": 0.0172,
+        "gallbladder": 0.1541,
+        "hepatic vein": 0.0,
+        "liver ligament": 0.0
+      },
+      "present": [
+        "abdominal wall",
+        "liver",
+        "gastrointestinal tract",
+        "fat",
+        "grasper",
+        "L-hook electrocautery",
+        "gallbladder"
+      ]
+    },
+    {
+      "id": "sample_12",
+      "title": "Sample 12",
+      "image": "sample_12.jpg",
+      "labels": "sample_12_labels.png",
+      "source": "video20/video20_03340/frame_3340_endo.png",
+      "area_fraction": {
+        "abdominal wall": 0.1183,
+        "liver": 0.3951,
+        "gastrointestinal tract": 0.0228,
+        "fat": 0.1828,
+        "grasper": 0.0706,
+        "connective tissue": 0.0,
+        "cystic duct": 0.0,
+        "L-hook electrocautery": 0.0491,
+        "gallbladder": 0.1612,
+        "hepatic vein": 0.0,
+        "liver ligament": 0.0
+      },
+      "present": [
+        "abdominal wall",
+        "liver",
+        "gastrointestinal tract",
+        "fat",
+        "grasper",
+        "L-hook electrocautery",
+        "gallbladder"
+      ]
+    },
+    {
+      "id": "sample_13",
+      "title": "Sample 13",
+      "image": "sample_13.jpg",
+      "labels": "sample_13_labels.png",
+      "source": "video24/video24_00240/frame_260_endo.png",
+      "area_fraction": {
+        "abdominal wall": 0.7412,
+        "liver": 0.2165,
+        "gastrointestinal tract": 0.0,
+        "fat": 0.0,
+        "grasper": 0.0,
+        "connective tissue": 0.0,
+        "cystic duct": 0.0,
+        "L-hook electrocautery": 0.0,
+        "gallbladder": 0.0,
+        "hepatic vein": 0.0,
+        "liver ligament": 0.0
+      },
+      "present": [
+        "abdominal wall",
+        "liver"
+      ]
+    },
+    {
+      "id": "sample_14",
+      "title": "Sample 14",
+      "image": "sample_14.jpg",
+      "labels": "sample_14_labels.png",
+      "source": "video24/video24_00400/frame_400_endo.png",
+      "area_fraction": {
+        "abdominal wall": 0.488,
+        "liver": 0.4637,
+        "gastrointestinal tract": 0.0009,
+        "fat": 0.0,
+        "grasper": 0.0,
+        "connective tissue": 0.0,
+        "cystic duct": 0.0,
+        "L-hook electrocautery": 0.0,
+        "gallbladder": 0.0,
+        "hepatic vein": 0.0,
+        "liver ligament": 0.0
+      },
+      "present": [
+        "abdominal wall",
+        "liver"
+      ]
+    },
+    {
+      "id": "sample_15",
+      "title": "Sample 15",
+      "image": "sample_15.jpg",
+      "labels": "sample_15_labels.png",
+      "source": "video25/video25_00162/frame_162_endo.png",
+      "area_fraction": {
+        "abdominal wall": 0.4185,
+        "liver": 0.1331,
+        "gastrointestinal tract": 0.0073,
+        "fat": 0.3631,
+        "grasper": 0.061,
+        "connective tissue": 0.0,
+        "cystic duct": 0.0,
+        "L-hook electrocautery": 0.0,
+        "gallbladder": 0.0048,
+        "hepatic vein": 0.0,
+        "liver ligament": 0.0
+      },
+      "present": [
+        "abdominal wall",
+        "liver",
+        "gastrointestinal tract",
+        "fat",
+        "grasper"
+      ]
+    },
+    {
+      "id": "sample_16",
+      "title": "Sample 16",
+      "image": "sample_16.jpg",
+      "labels": "sample_16_labels.png",
+      "source": "video26/video26_02095/frame_2115_endo.png",
+      "area_fraction": {
+        "abdominal wall": 0.0024,
+        "liver": 0.4299,
+        "gastrointestinal tract": 0.1456,
+        "fat": 0.2061,
+        "grasper": 0.0,
+        "connective tissue": 0.0,
+        "cystic duct": 0.0,
+        "L-hook electrocautery": 0.0,
+        "gallbladder": 0.2087,
+        "hepatic vein": 0.0,
+        "liver ligament": 0.0
+      },
+      "present": [
+        "liver",
+        "gastrointestinal tract",
+        "fat",
+        "gallbladder"
+      ]
+    },
+    {
+      "id": "sample_17",
+      "title": "Sample 17",
+      "image": "sample_17.jpg",
+      "labels": "sample_17_labels.png",
+      "source": "video27/video27_00240/frame_240_endo.png",
+      "area_fraction": {
+        "abdominal wall": 0.5226,
+        "liver": 0.1738,
+        "gastrointestinal tract": 0.0023,
+        "fat": 0.279,
+        "grasper": 0.0,
+        "connective tissue": 0.0,
+        "cystic duct": 0.0,
+        "L-hook electrocautery": 0.0,
+        "gallbladder": 0.0178,
+        "hepatic vein": 0.0,
+        "liver ligament": 0.0
+      },
+      "present": [
+        "abdominal wall",
+        "liver",
+        "fat",
+        "gallbladder"
+      ]
+    },
+    {
+      "id": "sample_18",
+      "title": "Sample 18",
+      "image": "sample_18.jpg",
+      "labels": "sample_18_labels.png",
+      "source": "video28/video28_00080/frame_100_endo.png",
+      "area_fraction": {
+        "abdominal wall": 0.3323,
+        "liver": 0.2881,
+        "gastrointestinal tract": 0.0031,
+        "fat": 0.372,
+        "grasper": 0.0,
+        "connective tissue": 0.0,
+        "cystic duct": 0.0,
+        "L-hook electrocautery": 0.0,
+        "gallbladder": 0.0,
+        "hepatic vein": 0.0,
+        "liver ligament": 0.0
+      },
+      "present": [
+        "abdominal wall",
+        "liver",
+        "fat"
+      ]
+    },
+    {
+      "id": "sample_19",
+      "title": "Sample 19",
+      "image": "sample_19.jpg",
+      "labels": "sample_19_labels.png",
+      "source": "video28/video28_00240/frame_240_endo.png",
+      "area_fraction": {
+        "abdominal wall": 0.348,
+        "liver": 0.1792,
+        "gastrointestinal tract": 0.0018,
+        "fat": 0.3003,
+        "grasper": 0.1681,
+        "connective tissue": 0.0,
+        "cystic duct": 0.0,
+        "L-hook electrocautery": 0.0,
+        "gallbladder": 0.0,
+        "hepatic vein": 0.0,
+        "liver ligament": 0.0
+      },
+      "present": [
+        "abdominal wall",
+        "liver",
+        "fat",
+        "grasper"
+      ]
+    },
+    {
+      "id": "sample_20",
+      "title": "Sample 20",
+      "image": "sample_20.jpg",
+      "labels": "sample_20_labels.png",
+      "source": "video35/video35_00780/frame_780_endo.png",
+      "area_fraction": {
+        "abdominal wall": 0.0,
+        "liver": 0.4402,
+        "gastrointestinal tract": 0.0,
+        "fat": 0.2016,
+        "grasper": 0.0341,
+        "connective tissue": 0.0,
+        "cystic duct": 0.0,
+        "L-hook electrocautery": 0.0,
+        "gallbladder": 0.324,
+        "hepatic vein": 0.0,
+        "liver ligament": 0.0
+      },
+      "present": [
+        "liver",
+        "fat",
+        "grasper",
+        "gallbladder"
+      ]
+    },
+    {
+      "id": "sample_21",
+      "title": "Sample 21",
+      "image": "sample_21.jpg",
+      "labels": "sample_21_labels.png",
+      "source": "video35/video35_00940/frame_1000_endo.png",
+      "area_fraction": {
+        "abdominal wall": 0.0,
+        "liver": 0.6023,
+        "gastrointestinal tract": 0.0,
+        "fat": 0.152,
+        "grasper": 0.0119,
+        "connective tissue": 0.0,
+        "cystic duct": 0.0,
+        "L-hook electrocautery": 0.0,
+        "gallbladder": 0.2337,
+        "hepatic vein": 0.0,
+        "liver ligament": 0.0
+      },
+      "present": [
+        "liver",
+        "fat",
+        "grasper",
+        "gallbladder"
+      ]
+    },
+    {
+      "id": "sample_22",
+      "title": "Sample 22",
+      "image": "sample_22.jpg",
+      "labels": "sample_22_labels.png",
+      "source": "video37/video37_00928/frame_1000_endo.png",
+      "area_fraction": {
+        "abdominal wall": 0.232,
+        "liver": 0.1395,
+        "gastrointestinal tract": 0.0,
+        "fat": 0.321,
+        "grasper": 0.02,
+        "connective tissue": 0.0,
+        "cystic duct": 0.0,
+        "L-hook electrocautery": 0.0954,
+        "gallbladder": 0.136,
+        "hepatic vein": 0.0,
+        "liver ligament": 0.0
+      },
+      "present": [
+        "abdominal wall",
+        "liver",
+        "fat",
+        "grasper",
+        "L-hook electrocautery",
+        "gallbladder"
+      ]
+    },
+    {
+      "id": "sample_23",
+      "title": "Sample 23",
+      "image": "sample_23.jpg",
+      "labels": "sample_23_labels.png",
+      "source": "video48/video48_00561/frame_621_endo.png",
+      "area_fraction": {
+        "abdominal wall": 0.462,
+        "liver": 0.1956,
+        "gastrointestinal tract": 0.0226,
+        "fat": 0.2557,
+        "grasper": 0.0225,
+        "connective tissue": 0.0,
+        "cystic duct": 0.0,
+        "L-hook electrocautery": 0.0,
+        "gallbladder": 0.0,
+        "hepatic vein": 0.0,
+        "liver ligament": 0.0
+      },
+      "present": [
+        "abdominal wall",
+        "liver",
+        "gastrointestinal tract",
+        "fat",
+        "grasper"
+      ]
+    },
+    {
+      "id": "sample_24",
+      "title": "Sample 24",
+      "image": "sample_24.jpg",
+      "labels": "sample_24_labels.png",
+      "source": "video55/video55_00508/frame_548_endo.png",
+      "area_fraction": {
+        "abdominal wall": 0.0,
+        "liver": 0.4173,
+        "gastrointestinal tract": 0.121,
+        "fat": 0.1551,
+        "grasper": 0.0032,
+        "connective tissue": 0.0,
+        "cystic duct": 0.0,
+        "L-hook electrocautery": 0.0829,
+        "gallbladder": 0.2202,
+        "hepatic vein": 0.0,
+        "liver ligament": 0.0
+      },
+      "present": [
+        "liver",
+        "gastrointestinal tract",
+        "fat",
+        "L-hook electrocautery",
+        "gallbladder"
+      ]
+    }
+  ]
+}
