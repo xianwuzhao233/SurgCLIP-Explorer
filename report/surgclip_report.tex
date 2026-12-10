@@ -1,0 +1,751 @@
+\documentclass[journal]{vgtc}                     % final (journal style)
+%\documentclass[journal,hideappendix]{vgtc}        % final (journal style) without appendices
+
+%% ---------------------------------------------------------------------------
+%% ECE 425/525 Visual AI -- Final Project Report
+%% SurgCLIP Explorer
+%%
+%% HOW TO USE THIS FILE
+%%  1. Upload this file, surgclip.bib and the figures/ folder into the course
+%%     Overleaf template (it needs vgtc.cls and abbrv-doi-hyperref.bst from
+%%     the template).
+%%  2. Search for \todo and resolve the few red items that only the team can
+%%     fill in (affiliation, e-mails, live URL, video URL, contributions),
+%%     then set \showtodosfalse.
+%%  Every number in the text was measured with the code in the repository on
+%%  the 24 bundled CholecSeg8k frames; every screenshot is the running app.
+%% ---------------------------------------------------------------------------
+
+\onlineid{0}
+\vgtccategory{Research}
+
+\title{ECE 425/525: SurgCLIP Explorer --- A Three-Level Interactive Explainer for Zero-Shot CLIP, Attention, and Grad-CAM in Surgical Scenes}
+
+\author{%
+  Xianwu Zhao, Yameng Ge, and TzuChun Lin\\[2pt]
+  Instructor: Jyotikrishna Dass
+}
+
+\authorfooter{
+  \item
+    The authors are with \todo{Department, University}.
+    E-mail: \todo{a\,$|$\,b\,$|$\,c@university.edu}.
+}
+
+%% ---------------------------------------------------------------------------
+%% Packages
+%% ---------------------------------------------------------------------------
+\graphicspath{{figs/}{figures/}{pictures/}{images/}{./}}
+
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{amsmath,amssymb}
+\usepackage{xcolor}
+\usepackage{listings}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,fit,calc}
+\usepackage{mathptmx}
+
+%% ---------------------------------------------------------------------------
+%% Helpers
+%% ---------------------------------------------------------------------------
+%% Red TODO markers. Set \showtodosfalse once every item is resolved.
+\newif\ifshowtodos
+\showtodostrue
+\providecommand{\todo}{}
+\renewcommand{\todo}[1]{\ifshowtodos\textcolor{red}{\textbf{[TODO: #1]}}\fi}
+
+%% \shot[includegraphics options]{file name in figures/}{box height}{what to capture}
+%% Includes figures/<file> if it exists; otherwise draws a labeled placeholder.
+\newcommand{\shot}[4][]{%
+  \IfFileExists{figures/#2}{%
+    \includegraphics[width=\linewidth,#1]{figures/#2}%
+  }{%
+    \setlength{\fboxsep}{4pt}%
+    \fbox{\parbox[c][#3][c]{\dimexpr\linewidth-2\fboxsep-2\fboxrule\relax}{%
+      \centering\footnotesize
+      \textcolor{red}{\textbf{Screenshot needed:} \texttt{figures/\detokenize{#2}}}\\[3pt]
+      #4}}%
+  }%
+}
+
+\newcommand{\lvl}[1]{\textsc{#1}}            % page names: Learn / Explore / Experiment
+\newcommand{\ui}[1]{\textsf{\small #1}}      % UI control names
+\newcommand{\G}[1]{\textbf{G#1}}             % design goals
+\newcommand{\C}[1]{\textbf{C#1}}             % challenges
+\newcommand{\cls}[1]{\emph{#1}}              % class names
+\newcommand{\yes}{$\checkmark$}             % ground truth: present
+\newcommand{\no}{$\times$}                  % ground truth: absent
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+
+\lstset{
+  language=Python,
+  basicstyle=\ttfamily\scriptsize,
+  keywordstyle=\bfseries,
+  commentstyle=\itshape\color{black!60},
+  columns=fullflexible,
+  keepspaces=true,
+  showstringspaces=false,
+  breaklines=true,
+  frame=single,
+  framesep=3pt,
+  xleftmargin=4pt,
+  xrightmargin=4pt,
+}
+
+%% ---------------------------------------------------------------------------
+%% Abstract, keywords, teaser
+%% ---------------------------------------------------------------------------
+\abstract{%
+  Vision--language models such as CLIP can rank the organs and instruments in a surgical image without any surgical training, but what a newcomer sees is a list of similarity scores that look like probabilities and a heatmap whose colors carry no stated scale.
+  A static figure cannot say how much ``red'' is, whether the structure is really there, whether another class would light up the same spot, or whether the ranking beats chance.
+  We present \emph{SurgCLIP Explorer}, a self-sufficient web explainer for zero-shot CLIP RN50 on laparoscopic cholecystectomy frames, organized as three user-controlled levels that follow Bloom's taxonomy.
+  \lvl{Learn} (Remember, Understand) teaches the task, CLIP, and two kinds of map.
+  \lvl{Explore} (Apply, Analyze) links a similarity ranking to hoverable Grad-CAM and attention maps in which every region reports its value, grid cell, rank, and ground-truth label.
+  \lvl{Experiment} (Evaluate, Create) lets users write their own prompts and scores them against ground truth, a random ranking, and a sign test on 24 labeled frames.
+  A developer view shows the code and tensors behind every figure.
+  With the tool, users find that the default prompts rank structures worse than chance (0.44 against 0.56) because each prompt carries a fixed offset, that removing these offsets without labels lifts the ranking above chance (0.58, and 0.67 with descriptive wording), and that neither map shows whether a structure is present.
+  The live system, source code, and demo video are available at \todo{\url{https://your-project-url.com}}.
+}
+
+\keywords{Visual analytics, interactive machine learning, explainable AI, vision--language models, surgical scene recognition, Bloom's taxonomy}
+
+\teaser{
+  \centering
+  \begin{minipage}{0.66\linewidth}
+  \shot{teaser.png}{0.8\linewidth}{%
+    Annotated screenshot of the \lvl{Explore} page with a hover tooltip open
+    and the regions A--F marked.}
+  \end{minipage}
+  \caption{%
+    SurgCLIP Explorer at the \lvl{Explore} level, on a CholecSeg8k frame.
+    (A)~Page tabs: the three Bloom levels and \emph{How it's built}.
+    (B)~Frame controls: step through 24 labeled frames, upload an image, or hide the ground truth.
+    (C)~Ranking of the eleven classes by cosine similarity, marked \yes{} or \no{} from the ground truth; clicking a class selects it, and the sentence below compares the top of the ranking with a random one.
+    (D)~Map controls: class, map type (Grad-CAM or attention), and options.
+    (E)~The map drawn on the image CLIP sees, with a labeled color scale. The open tooltip reads a red region: 0.85 of the peak for \cls{liver}, grid cell and rank, attention weight, and the true structure there, a \cls{grasper}.
+    (F)~Developer view: code and live tensors under every figure.%
+  }
+  \label{fig:teaser}
+}
+
+
+\begin{document}
+
+\firstsection{Introduction}
+
+\maketitle
+
+Laparoscopic cholecystectomy, the keyhole removal of the gallbladder, is one of the standard procedures on which surgical video analysis is developed~\cite{Twinanda2017EndoNet}.
+Recognizing which organs and instruments are visible in each frame is a building block for reviewing operations, indexing recordings, and context-aware assistance, the long-term aims of surgical data science~\cite{MaierHein2017SurgicalDataScience}.
+Pixel-level labels are scarce and expensive, which makes vision--language models attractive: CLIP~\cite{Radford2021CLIP} compares an image with free-text descriptions and can therefore rank surgical concepts it was never trained to classify.
+
+For a learner this capability is hard to inspect.
+A zero-shot run returns eleven cosine similarities that look like probabilities but are not, and an attribution method such as Grad-CAM~\cite{Selvaraju2017GradCAM} returns a rainbow overlay without a scale.
+A paper prints one such heatmap for one class.
+It looks convincing, yet it cannot answer four questions a careful reader should ask: How much is ``red''? Is the structure really there? Would another class light up the same spot? Is the ranking better than chance, and would different words do better?
+Existing explorable explanations teach model mechanics on generic data and do not address these questions for a vision--language model in a specialized domain (\cref{sec:related}).
+Our midterm prototype had the same weakness: it showed a ranking and a class selector, but it explained neither the domain nor the model, and its heatmap could not be queried.
+
+We present \emph{SurgCLIP Explorer} (\cref{fig:teaser}), a redesigned, self-sufficient web explainer for zero-shot CLIP RN50 on CholecSeg8k frames~\cite{Hong2020CholecSeg8k}.
+The user moves at their own pace through three levels aligned with the revised Bloom's taxonomy~\cite{Anderson2001Taxonomy,UArkTIPS2022Bloom}: \lvl{Learn} (Beginner; Remember and Understand), \lvl{Explore} (Intermediate; Apply and Analyze), and \lvl{Experiment} (Advanced; Evaluate and Create).
+We dropped the surgical fine-tuning planned at midterm and kept the model zero-shot, so that all effort went into interaction and explanation.
+Our contributions are:
+
+\begin{itemize}
+  \item \textbf{Interactive Visual AI System:} a three-level explorable in which every color has a number: maps answer on hover with their value, grid cell, rank, and ground-truth label, and every result sits next to the ground truth and the chance level.
+  \item \textbf{Technical Implementation / Model Integration:} real server-side inference with the pretrained OpenAI RN50 CLIP checkpoint, class-specific Grad-CAM for all classes in one pass, the model's own attention-pooling weights, on-demand encoding of user-written prompts, client-side hover, and a developer view that prints the running source code and live tensors.
+  \item \textbf{Usage Scenarios \& Insights:} two walkthroughs in which users discover that CLIP's default ranking is worse than random because of fixed per-prompt offsets and that a label-free correction lifts it above chance, that the attention pool puts about three quarters of its weight on one corner cell in every frame, and that Grad-CAM is as strong for absent structures as for present ones.
+\end{itemize}
+
+\section{Background and Related Work}
+\label{sec:related}
+
+\subsection{Technical and Domain Background}
+
+\textbf{Domain.}
+CholecSeg8k~\cite{Hong2020CholecSeg8k} contains 8{,}080 laparoscopic cholecystectomy frames drawn from Cholec80~\cite{Twinanda2017EndoNet}, each with a pixel-level mask.
+We query eleven of its categories: abdominal wall, liver, gastrointestinal tract, fat, grasper, connective tissue, cystic duct, L-hook electrocautery, gallbladder, hepatic vein, and liver ligament.
+The tool bundles 24 frames from 15 videos, which together cover all eleven classes, with their label maps.
+
+\textbf{CLIP and zero-shot scoring.}
+CLIP~\cite{Radford2021CLIP} trains an image encoder and a text encoder on about 400 million web image--caption pairs so that matching pairs lie close together in a shared embedding space.
+At inference each class $c$ is described by text: we fill five templates (e.g., ``a laparoscopic image showing \{class\}'') with the class wording and average the unit-normalized text embeddings into a prototype $w_c$.
+For an image $x$ with embedding $v$, the zero-shot score is the cosine similarity
+\begin{equation}
+  s_c(x) \;=\; \frac{v^{\top} w_c}{\lVert v\rVert_2\,\lVert w_c\rVert_2}.
+  \label{eq:cos}
+\end{equation}
+The scores rank the classes; they are neither calibrated probabilities nor independent present/absent decisions.
+
+\textbf{Two kinds of map.}
+The word \emph{attention} is used for two different things, and the tool shows both.
+The first is the model's own \emph{attention pooling}.
+CLIP's RN50 image encoder replaces the global average pooling of a ResNet~\cite{He2016ResNet} with one multi-head attention layer~\cite{Vaswani2017Attention,Radford2021CLIP}.
+The last residual stage outputs activations $A \in \mathbb{R}^{K\times 7\times 7}$ ($K{=}2048$ for a $224{\times}224$ input); the 49 cell vectors $a_1,\dots,a_{49}$ and their mean $a_0$ form 50 tokens, and for one head
+\begin{equation}
+  \pi_i = \operatorname{softmax}_i\!\left(\frac{(W_q a_0)^{\top} (W_k a_i)}{\sqrt{d}}\right),
+  \qquad
+  v = W_o \sum_{i=0}^{49} \pi_i\, W_v a_i ,
+  \label{eq:attnpool}
+\end{equation}
+with positional embeddings omitted.
+The weights $\pi_i$, averaged over the 32 heads, say how much each cell feeds the image embedding.
+They never see the text, so they are the same for every class; an even split would give each token 2.0\%.
+
+The second is a \emph{class-specific attribution}: which cells raise the score of one chosen class?
+We compute it with Grad-CAM~\cite{Selvaraju2017GradCAM} on $A$:
+\begin{equation}
+  \alpha^c_k = \frac{1}{49}\sum_{i,j}\frac{\partial s_c}{\partial A^k_{ij}},
+  \quad
+  L^c = \sum_k \alpha^c_k A^k,
+  \quad
+  \tilde L^c = \frac{\max(L^c,0)}{\max_{ij} L^c_{ij}}.
+  \label{eq:gradcam}
+\end{equation}
+The tool keeps the signed $7{\times}7$ map $L^c$, shows $\tilde L^c\in[0,1]$ upsampled to the model view, and reports both on hover.
+Because $\tilde L^c$ is scaled to its own peak, some cell is always red.
+Such maps are diagnostics, not segmentations or causal proof: saliency maps can look convincing while being insensitive to the model~\cite{Adebayo2018Sanity}, and attention weights do not by themselves explain a prediction~\cite{Jain2019AttentionNotExplanation}.
+
+\begin{table*}[tb]
+  \caption{The three levels of SurgCLIP Explorer mapped to the revised Bloom's taxonomy. All pages are open at any time; the order is the recommended path.}
+  \label{tab:bloom}
+  \scriptsize
+  \centering
+  \begin{tabularx}{\textwidth}{@{}l l Y Y Y@{}}
+    \toprule
+    \textbf{Level} & \textbf{Bloom stages} & \textbf{Learning outcomes} & \textbf{What the user does} & \textbf{How the tool checks or supports it} \\
+    \midrule
+    \lvl{Learn} (Beginner) & Remember, Understand &
+      Define surgical scene recognition and zero-shot scoring; recall how CLIP was trained; explain why a similarity is not a probability and how the two maps differ. &
+      Reads one page: the task, why a static heatmap falls short, a pipeline diagram with six key ideas; switches the class on a live pair of maps and hovers both. &
+      Four self-check questions (two Remember, two Understand) with explanatory feedback; glossary of the eleven structures; sources. \\
+    \addlinespace
+    \lvl{Explore} (Intermediate) & Apply, Analyze &
+      Run zero-shot recognition on a frame; read values off a map; compare the ranking and the map with what is really there; contrast classes and map types. &
+      Steps through 24 labeled frames or uploads an image; clicks a class in the ranking; switches between Grad-CAM and attention; hovers regions; adjusts opacity, palette, and grid. &
+      \yes{} and \no{} marks from ground truth; a ``Check'' sentence comparing the top of the ranking with a random ranking; a ``Reading'' sentence locating the peak; true structure in every tooltip. \\
+    \addlinespace
+    \lvl{Experiment} (Advanced) & Evaluate, Create &
+      Design a prompt set; judge it against a baseline, chance, and noise; state a justified conclusion. &
+      Starts from a preset or writes own templates and class wordings; switches offset removal on or off; writes a conclusion and saves it to a log. &
+      Three result tiles against the default prompts and a random ranking, a sign-test verdict in plain words, per-class and per-frame details, downloadable log. \\
+    \midrule
+    Developer view, \emph{How it's built} & (all levels) &
+      Relate each figure to the computation and the system that produced it. &
+      Switches the toggle on any page; opens the fourth page. &
+      Running source code, tensor shapes, raw $7{\times}7$ values, a reproduction snippet; stack diagram and live timings. \\
+    \bottomrule
+  \end{tabularx}
+\end{table*}
+
+\subsection{Related Visual Analytics and Interactive AI Systems}
+
+\textbf{Explorable explanations for ML.}
+TensorFlow Playground~\cite{Smilkov2017Playground}, GAN Lab~\cite{Kahng2019GANLab}, CNN Explainer~\cite{Wang2021CNNExplainer}, and Transformer Explainer~\cite{Cho2024TransformerExplainer} show that non-experts learn model mechanics by manipulating a live model.
+They use generic images or text, focus on one architecture, and teach how the model computes; none carries ground truth or a chance level, so the learner cannot ask whether the output is right.
+SurgCLIP Explorer applies the same learn-by-manipulation principle to a two-encoder vision--language model on domain images and adds what these tools leave out: explicit learning-outcome levels and a built-in way to evaluate.
+
+\textbf{Attribution articles and libraries.}
+Interactive articles such as \emph{The Building Blocks of Interpretability}~\cite{Olah2018BuildingBlocks} combine attributions with rich interfaces for one curated model.
+Libraries such as pytorch-grad-cam~\cite{Gildenblat2021CAM} and Captum~\cite{Kokhlikyan2020Captum} return an array or a static overlay and leave its reading to the user, although non-experts are a recognized audience of visual analytics for deep learning~\cite{Hohman2019VisualAnalyticsDL}.
+We keep the standard method but change how it is read: every region is queryable, the color scale is labeled, and the ground truth is one toggle away.
+
+\textbf{Surgical vision--language models.}
+EndoNet~\cite{Twinanda2017EndoNet} established recognition tasks on Cholec80, and SurgVLP~\cite{Yuan2023SurgVLP} adapts CLIP-style pretraining to surgical video.
+This line of work reports benchmark numbers; our aim is complementary: to make the behavior of a generic pretrained model on surgical frames understandable to people entering the field.
+
+\section{Design Requirements and Goals}
+\label{sec:goals}
+
+\textbf{Target audience.}
+The primary users are students of machine learning and visualization who know what a neural network is but have seen neither a surgical image nor CLIP.
+Secondary users are surgical-AI researchers who want a quick probe of zero-shot behavior before investing in fine-tuning, and surgical trainees curious about what such models can and cannot recognize.
+The tool is for education and research, not clinical use.
+
+Instructor feedback on the midterm prototype, the learning-outcome levels of Bloom's taxonomy~\cite{Anderson2001Taxonomy,UArkTIPS2022Bloom}, and our own difficulty in reading CLIP heatmaps led to five learning challenges, each paired with a design goal.
+
+\begin{itemize}
+  \item \textbf{\C{1} Missing foundations $\rightarrow$ \G{1} a self-sufficient, leveled path.}
+  Users arrive without knowing the surgical task, CLIP, or attention.
+  \G{1}: teach what the domain covers, why it matters, who benefits, and every major concept inside the tool, in three levels that build on each other (\cref{tab:bloom}).
+
+  \item \textbf{\C{2} Colors without numbers $\rightarrow$ \G{2} every color has a number.}
+  An overlay without a scale invites over-reading.
+  \G{2}: a labeled scale under each map, and the value with a plain-language reading on hover.
+
+  \item \textbf{\C{3} Passive viewing $\rightarrow$ \G{3} the user drives.}
+  Watching a fixed figure does not build the ability to analyze or evaluate.
+  \G{3}: the user picks the frame, the class, the map, and the prompts, and the real model answers live.
+
+  \item \textbf{\C{4} Plausible output that is never checked $\rightarrow$ \G{4} honest by construction.}
+  A heatmap always looks convincing and a score always looks like a confidence.
+  \G{4}: ground truth and the chance level sit next to every result, and uncertainty is stated in words.
+
+  \item \textbf{\C{5} Hidden mechanics $\rightarrow$ \G{5} an inspectable implementation.}
+  Simplified visuals can hide what is computed.
+  \G{5}: the code, tensors, and timings behind each view are one click away.
+\end{itemize}
+
+An earlier, richer redesign with more pages, guided missions, and a sidebar proved too complicated to use, so the final interface has four pages, no sidebar, and one main task per page.
+
+\begin{figure*}[tb]
+  \centering
+  \begin{subfigure}[t]{0.605\textwidth}
+    \centering
+    \shot{experiment.png}{0.45\linewidth}{%
+      \lvl{Experiment} page: prompts on the left, result tiles on the right.}
+    \caption{\lvl{Experiment}: the user's prompts (left) and how they score on 24 labeled frames (right).}
+    \label{fig:views_exp}
+  \end{subfigure}\hfill
+  \begin{subfigure}[t]{0.375\textwidth}
+    \centering
+    \shot{devview.png}{0.6\linewidth}{%
+      Developer view opened on the \lvl{Explore} page, \ui{Live data} tab.}
+    \caption{Developer view, \ui{Live data} tab.}
+    \label{fig:views_dev}
+  \end{subfigure}
+  \subfigsCaption{Two further interface states. (a)~With descriptive class wordings and offset removal, ranking quality is 0.67 against 0.44 for the default prompts and 0.56 for a random ranking; 22 frames improve and 2 get worse, which the tool reads as ``unlikely to be luck''. (b)~The developer view lists the tensor shapes along the pipeline; further down it shows the raw Grad-CAM grid and the five sentences of the selected class, and its other tabs show the running source code and a reproduction snippet.}
+  \label{fig:views}
+\end{figure*}
+
+\section{System Design and Visual Interface}
+
+\subsection{Levels of Abstraction}
+
+The interface is four pages behind one row of tabs (\cref{fig:teaser}A).
+Each level states its Bloom stages in one line, and a button leads on to the next level.
+The pages move from concepts to one image to many images to the system itself: \lvl{Learn} explains, \lvl{Explore} analyzes a single frame, \lvl{Experiment} aggregates over 24 frames, and \emph{How it's built} shows the stack, live latency, one finding, and the limits.
+The developer view cuts across all four.
+This follows the overview-first, details-on-demand principle~\cite{Shneiderman1996Eyes}: plain sentences first, numbers on hover, code on request.
+
+\subsection{Visual Encodings}
+
+\textbf{Ranking (\G{2}, \G{4}).}
+The eleven scores of \cref{eq:cos} are a sorted dot plot (\cref{fig:teaser}C).
+Position on a common scale is the most accurate channel for comparing close values~\cite{Cleveland1984GraphicalPerception}.
+The scores differ only in the second decimal, so the axis is zoomed and labeled as such; we use dots rather than bars because bars on a truncated axis would exaggerate the differences.
+We rejected a softmax ``confidence'' display for the same reason.
+One hue marks the selected class and the rest are gray.
+With the ground truth on, each label carries \yes{} or \no, and a sentence under the chart compares the top of the ranking with a random ranking.
+
+\textbf{Maps (\G{2}).}
+Both maps are drawn over the exact $224{\times}224$ center crop the model sees, so no color is painted on pixels CLIP never received.
+A labeled horizontal scale sits under each map: 0 to 1 of the map's own peak for Grad-CAM, and the share of all attention per cell for the attention map, with the 2.0\% even split named in the axis title.
+A white outline marks the hottest cell, and an optional grid shows that the map has only 49 independent values whose smooth look comes from interpolation.
+The default palette runs from blue to red; a single-hue palette and an opacity slider are in the options.
+A ``Reading'' sentence states where the peak is and, for a class that is absent, that the map still has a red hotspot.
+
+\textbf{Hover (\G{2}, \G{4}).}
+Every map answers on hover at a resolution of $56{\times}56$ blocks.
+The tooltip gives a plain-language band (e.g., ``Strong support for liver''), the color value, the underlying grid cell with its rank among the 49, the raw signed Grad-CAM value, the attention weight of the same cell, and the true structure at that point (\cref{fig:teaser}E, \cref{app:tooltip}).
+Hovering a dot gives the class, its similarity, its rank, and whether it is really present.
+
+\textbf{Results (\G{4}).}
+\lvl{Experiment} summarizes a prompt set in three tiles (\cref{fig:views_exp}): ranking quality, how often the top pick is really present, and the number of frames that got better or worse.
+Ranking quality is the mean over frames of average precision,
+\begin{equation}
+  \mathrm{AP}(x) = \frac{1}{\lvert P_x\rvert}\sum_{k\,:\,c_{(k)}\in P_x} \frac{\lvert P_x \cap \{c_{(1)},\dots,c_{(k)}\}\rvert}{k},
+  \label{eq:ap}
+\end{equation}
+where $P_x$ is the set of classes present in frame $x$ and $c_{(k)}$ is the class ranked $k$-th; it is 1 when every present class outranks every absent one.
+The first two tiles show the default prompts and the exact expectation for a random ranking beside the user's value, and a two-sided sign test on the per-frame differences is translated into ``unlikely to be luck'', ``suggestive, but not conclusive'', or ``well within noise''.
+An expander adds a per-class dumbbell chart and a per-frame table.
+
+\subsection{Linked Views and Interaction}
+
+\textbf{One selection drives the page (\G{3}).}
+On \lvl{Explore}, the selected class links every view: clicking a row of the ranking or using the class menu redraws the map, moves the highlight in the chart, rewrites the reading sentence, and updates the developer view.
+Changing the frame (\cref{fig:teaser}B) updates all of them, and the ground-truth toggle adds or removes the marks, the check sentence, and the true label in tooltips, so a user can commit to a guess before revealing the answer.
+Switching the map type keeps the class and the frame, which makes the contrast between the class-specific and the class-agnostic map a one-click comparison.
+Users can also upload their own PNG or JPEG; it is processed in memory and has no ground truth.
+
+\textbf{From preconfigured to created (\G{1}, \G{3}).}
+\lvl{Learn} offers one small manipulation: switching among three classes on a live pair of maps to see that only Grad-CAM changes.
+\lvl{Explore} fixes the prompts so that attention goes to reading results.
+\lvl{Experiment} opens them up: the user starts from one of four presets (default, bare class name, a generic photo prompt, descriptive wordings) or edits the sentence templates and the wording of each class.
+The classes and their ground truth stay fixed, so every variation remains comparable, and the tiles update after each edit.
+A checkbox subtracts from each class its average score over the 24 frames,
+\begin{equation}
+  s'_c(x_n) = s_c(x_n) - \tfrac{1}{N}\textstyle\sum_{m=1}^{N} s_c(x_m),
+  \label{eq:offset}
+\end{equation}
+which uses no labels and no training.
+The user then writes a one-line conclusion and saves the prompts, the numbers, and the conclusion to a downloadable log, so that the Evaluate stage rests on stated criteria rather than on visual impression.
+
+\textbf{Inspection (\G{5}).}
+With the developer view on, an expander under every figure prints the source of the functions that produced it, read from the running application, the live tensors (\cref{fig:views_dev}), and a snippet that reproduces the numbers outside the app (\cref{app:dev}).
+
+\section{Technical Implementation}
+
+\begin{figure}[tb]
+  \centering
+  \resizebox{\columnwidth}{!}{%
+  \begin{tikzpicture}[
+      font=\sffamily\footnotesize,
+      box/.style={draw, rounded corners=2pt, align=center, minimum height=8.5mm, inner sep=3pt, fill=black!4},
+      usrbox/.style={box, fill=blue!8},
+      resbox/.style={box, fill=orange!12},
+      arr/.style={-{Stealth[length=2mm]}, semithick},
+      grad/.style={-{Stealth[length=2mm]}, semithick, dashed, red!70!black},
+      node distance=5mm and 6mm,
+    ]
+    \node[usrbox, text width=31mm] (img) {Frame\\(sample or upload)};
+    \node[box, text width=31mm, below=of img] (pre) {Preprocess\\resize, center crop $224^2$};
+    \node[box, text width=31mm, below=of pre] (rn) {RN50 stages 1--4\\$A$: $2048{\times}7{\times}7$};
+    \node[box, text width=31mm, below=of rn] (pool) {Attention pool\\weights $\pi$, embedding $v$};
+
+    \node[usrbox, text width=31mm, right=14mm of img] (txt) {Prompts, 5 $\times$ 11 sentences\\(default or user-written)};
+    \node[box, text width=31mm, below=of txt] (tenc) {Text Transformer\\average per class};
+    \node[box, text width=31mm, below=of tenc] (w) {Class embeddings $w_c$\\(cached per prompt set)};
+    \node[box, text width=31mm, below=of w] (cos) {Cosine similarity\\11 scores $s_c$};
+
+    \node[resbox, text width=31mm, below=9mm of pool] (cam) {Maps: Grad-CAM $\times 11$,\\attention $\pi$ ($7{\times}7$)};
+    \node[resbox, text width=31mm, below=9mm of cos] (rank) {Ranking; AP, chance,\\sign test on 24 frames};
+    \node[draw, dashed, rounded corners=3pt, inner sep=5pt, fit=(img)(txt)(cam)(rank)] (server) {};
+    \node[font=\sffamily\scriptsize, anchor=south east] at (server.north east) {server: one Python process, CPU};
+    \node[resbox, text width=71mm, below=11mm of $(cam.south)!0.5!(rank.south)$] (ui)
+      {Browser: Streamlit widgets and Plotly figures.\\Hover values travel inside each figure: no server call.};
+
+    \draw[arr] (img) -- (pre);
+    \draw[arr] (pre) -- (rn);
+    \draw[arr] (rn) -- (pool);
+    \draw[arr] (txt) -- (tenc);
+    \draw[arr] (tenc) -- (w);
+    \draw[arr] (w) -- (cos);
+    \draw[arr] (pool) -- node[above, font=\sffamily\scriptsize] {$v$} (cos);
+    \draw[arr] (cos) -- (rank);
+    \draw[arr] (pool) -- node[left, font=\sffamily\scriptsize] {$\pi$} (cam);
+    \draw[grad] (cos.south west) -- node[above, sloped, font=\sffamily\scriptsize] {$\partial s_c/\partial A$} (cam.north east);
+    \draw[arr] (rn.west) -- ++(-4mm,0) |- node[pos=0.25, left, font=\sffamily\scriptsize] {$A$} (cam.west);
+    \draw[arr] (cam) -- (cam |- ui.north);
+    \draw[arr] (rank) -- (rank |- ui.north);
+  \end{tikzpicture}}
+  \caption{Architecture and data flow. Blue boxes are user inputs, gray boxes are frozen pretrained CLIP components, and orange boxes are outputs. The dashed red arrow stands for one backward pass per class. Everything inside the dashed frame runs on the server; hovering is answered in the browser.}
+  \label{fig:arch}
+\end{figure}
+
+\textbf{Model.}
+We use the OpenAI RN50 CLIP checkpoint through OpenCLIP~\cite{Ilharco2021OpenCLIP}: a modified ResNet-50 image encoder with the attention pool of \cref{eq:attnpool} and a Transformer text encoder, 102 million parameters in total, producing 1{,}024-dimensional embeddings.
+No weight is trained or modified.
+
+\textbf{Inference pipeline: server-side model, client-side hover.}
+\Cref{fig:arch} shows the data flow.
+All model computation runs server-side in PyTorch~\cite{Paszke2019PyTorch} on CPU, in the same Python process as the Streamlit~\cite{Streamlit} server; there is no separate backend service.
+A forward hook on the last block of the fourth residual stage captures $A$, and a tensor hook captures $\partial s_c/\partial A$; one forward pass followed by eleven backward passes yields the signed Grad-CAM grids of all classes (\cref{eq:gradcam}).
+For the attention map, a hook captures the input of the attention pool and the layer is re-evaluated with weight output enabled; the code checks that this reproduces the encoder's own embedding.
+The browser renders Plotly~\cite{Plotly} figures.
+Each map figure carries a $56{\times}56$ grid of precomputed hover fields, so tooltips are answered entirely client-side.
+User-written prompts are validated, encoded by the text encoder on demand, and cached by content.
+
+\textbf{Latency optimizations.}
+Three choices keep interaction responsive (\cref{tab:latency}).
+(1)~\emph{Pay once per frame.} Scores, the Grad-CAM grids of all eleven classes, and the attention weights are computed when a frame is opened and cached by image and prompt set, so switching the class, the map type, the palette, or the opacity triggers no model call.
+(2)~\emph{Bigger figures, instant hover.} Shipping the hover fields makes a map figure about 600\,KB, but hovering never waits for the server.
+(3)~\emph{Embed the benchmark once.} The image embeddings of the 24 frames are computed once and kept in memory; testing a new prompt set costs one text-encoder pass over its sentences and a matrix product.
+The \emph{How it's built} page re-measures these stages on whatever server is running, so the numbers a visitor sees describe the deployment they are using.
+
+\begin{table}[tb]
+  \caption{Latency by interaction, measured on a laptop CPU (Apple M5 Pro, no GPU). Ranges cover three to four repetitions.}
+  \label{tab:latency}
+  \scriptsize
+  \centering
+  \begin{tabularx}{\columnwidth}{@{}Y l l@{}}
+    \toprule
+    \textbf{Interaction} & \textbf{Model work} & \textbf{Time} \\
+    \midrule
+    Start-up & load weights, encode 55 sentences & 3.6--4.6\,s, once \\
+    Open a frame & 3 forward, 11 backward passes & 0.42--0.43\,s \\
+    Switch class, map, palette, opacity & none (cached) & redraw only \\
+    Hover a map or a dot & none (client-side) & immediate \\
+    Test a new prompt set & encode 55 sentences, score 24 frames & 1.6--2.4\,s \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\textbf{Stack and deployment.}
+The application is about 2{,}900 lines of Python (Streamlit~1.65, Plotly~7.2, PyTorch~2.11, OpenCLIP~3.3) with 32 automated tests covering the metrics, the hover content, the attention read-out, and the four pages.
+It deploys as a single Streamlit application: CPU-only PyTorch wheels keep the image small, the 400\,MB of weights are downloaded once at start-up, and peak memory is about 1.2\,GB.
+The 24 frames and their label maps add 2.2\,MB to the repository, so the full experience works without access to the dataset.
+The hosted instance is at \todo{\url{https://your-project-url.com}}.
+
+\begin{figure*}[tb]
+  \centering
+  \begin{subfigure}[b]{0.255\textwidth}
+    \centering
+    \shot{map_liver.png}{1.1\linewidth}{Grad-CAM for liver, Sample 05, grid on.}
+    \caption{Grad-CAM for \cls{liver} (present).}
+    \label{fig:case_liver}
+  \end{subfigure}\hspace{0.045\textwidth}
+  \begin{subfigure}[b]{0.255\textwidth}
+    \centering
+    \shot{map_ligament.png}{1.1\linewidth}{Grad-CAM for liver ligament, Sample 05, grid on.}
+    \caption{Grad-CAM for \cls{liver ligament} (absent).}
+    \label{fig:case_ligament}
+  \end{subfigure}\hspace{0.045\textwidth}
+  \begin{subfigure}[b]{0.255\textwidth}
+    \centering
+    \shot{map_attention.png}{1.1\linewidth}{Attention map, Sample 05, grid on.}
+    \caption{Attention pool (the same for every class).}
+    \label{fig:case_attention}
+  \end{subfigure}
+  \subfigsCaption{Scenario~1, Sample~05, as drawn by the tool with the $7{\times}7$ grid on; the white outline marks the hottest cell. (a,\,b)~The Grad-CAM maps of a present and an absent structure peak in the same cell and correlate at $r=0.94$. (c)~The attention pool puts 77\% of its weight on one corner cell; every other cell is below the 2.0\% even split.}
+  \label{fig:case}
+\end{figure*}
+
+\section{Evaluation and Usage Scenarios}
+
+We evaluate the tool through two walkthroughs.
+All numbers are what the tool displays, or were computed with the same repository code over the 24 bundled frames.
+We did not run a user study.
+
+\subsection{Scenario 1: A Student Checks a Heatmap Against Ground Truth}
+
+A graduate student who knows CNNs but has never seen a surgical image starts at \lvl{Learn}.
+The page tells her what a laparoscopic frame shows and that CLIP scores sentences against the image; a self-check question asks whether a score of 0.28 for \cls{liver} means a 28\% chance, and the feedback explains why it does not.
+
+At \lvl{Explore} she opens Sample~05 (\cref{fig:teaser}).
+\emph{Apply.}
+The ranking puts \cls{hepatic vein} first (0.2985) and \cls{liver ligament} second (0.2956), although the ground-truth mark shows that no liver ligament is in the frame; \cls{L-hook electrocautery}, which is clearly visible, is last (0.2693).
+All eleven scores lie within 0.029, which the zoomed, labeled axis shows instead of hiding.
+The check sentence is blunt: nine structures are really present, the top nine of the ranking contain seven of them, and a random ranking would contain about 7.4.
+
+\emph{Analyze.}
+She clicks \cls{liver}.
+The reading sentence says the strongest support is in the upper left (\cref{fig:case_liver}), yet hovering that cell shows that the true structure there is the abdominal wall, and the red patch at the left edge lies on a grasper (\cref{fig:teaser}E).
+She clicks \cls{liver ligament}, which is absent: the map is almost unchanged and peaks in the same cell (\cref{fig:case_ligament}).
+The scale explains why something is still red: each map is scaled to its own peak.
+She switches to \ui{Attention} (\cref{fig:case_attention}): 77\% of the weight falls on a single cell in the lower right corner, and the tooltip confirms that the map is identical for every class.
+
+Her takeaways are ones a static figure could only assert.
+Red means ``strongest in this map'', not ``the structure is here''.
+The same holds beyond this frame: over the 24 frames, the Grad-CAM peak of an absent class is as high as that of a present class (0.74 of the frame's strongest map in both cases), the maps of different classes correlate at $r=0.87$ on average, and the hottest cell lies on the queried structure for 32\% of present classes against 28\% for a random cell~\cite{Zhang2018ExcitationBackprop}.
+The attention peak sits in the same corner cell in all 24 frames with 74--80\% of the weight, so it says more about the pooling layer than about the image.
+
+\begin{figure}[tb]
+  \centering
+  \begin{minipage}{0.62\columnwidth}
+  \shot{offsets.png}{0.9\linewidth}{Range chart from the \emph{How it's built} page.}
+  \end{minipage}
+  \caption{Scenario~2, from the \emph{How it's built} page: each line is one class's score range over the 24 frames and the dot is its average. The averages differ by as much as the scores within one frame, so some classes win almost regardless of the image.}
+  \label{fig:offsets}
+\end{figure}
+
+\subsection{Scenario 2: A Researcher Tests Prompt Wording}
+
+A surgical-AI researcher suspects that words such as ``grasper'' are rare in CLIP's web training data and that describing color and shape would work better.
+At \lvl{Experiment} the baseline is sobering: the default prompts reach a ranking quality of 0.44, \emph{below} the 0.56 of a random ranking, and their top pick is really present in only 3 of 24 frames (\cref{tab:eval}).
+\emph{Create.}
+She tries the presets.
+The bare class name makes things worse (6 frames better, 17 worse) and a generic ``a photo of'' prompt makes no clear difference.
+Her descriptive wordings, e.g., ``the gallbladder, a green-grey sac under the liver'', improve 17 frames and worsen 7.
+\emph{Evaluate.}
+The tool calls this ``suggestive, but not conclusive'' ($p=0.064$) and points out that 0.50 is still below chance, which stops her from claiming a win on visual impression.
+
+The \emph{How it's built} page shows why wording alone cannot fix the ranking (\cref{fig:offsets}).
+Every prompt carries a fixed offset: \cls{connective tissue} averages 0.282 over all frames and \cls{L-hook electrocautery} only 0.259, a gap of 0.023 that is as large as the typical spread of 0.028 within one frame.
+With the default prompts, \cls{connective tissue} is the top pick in 14 of 24 frames although it is present in 3.
+Back at \lvl{Experiment} she switches on offset removal (\cref{eq:offset}).
+The default prompts rise from 0.44 to 0.58 and her descriptive wordings to 0.67, with 22 frames better and 2 worse, which the tool reads as ``unlikely to be luck''; the top pick is now present in 71\% of frames (\cref{fig:views_exp}).
+She writes her conclusion, including the caveat listed on the last page (24 frames, offsets estimated on the same frames), and saves it to the log.
+
+The insight, which the page titles ``CLIP is biased before it is blind'', surprised us as well: the image signal is there, but it is hidden under a per-prompt prior of the kind that calibration methods remove for language models~\cite{Zhao2021Calibrate}.
+
+\begin{table}[tb]
+  \caption{Scenario~2: the four presets on the 24 labeled frames, as scored and with each class's offset removed. AP: mean average precision (\cref{eq:ap}); Top: frames whose top pick is present; B/W: frames better/worse than the default prompts ($^{*}$: sign test $p<0.05$).}
+  \label{tab:eval}
+  \scriptsize
+  \centering
+  \setlength{\tabcolsep}{3.5pt}
+  \begin{tabularx}{\columnwidth}{@{}Y c c c @{\hspace{9pt}} c c c@{}}
+    \toprule
+    & \multicolumn{3}{c}{\textbf{As scored}} & \multicolumn{3}{c}{\textbf{Offsets removed}} \\
+    \cmidrule(r{6pt}){2-4}\cmidrule{5-7}
+    \textbf{Prompt set} & AP & Top & B/W & AP & Top & B/W \\
+    \midrule
+    Default (5 templates) & 0.44 & 3 & --- & 0.58 & 12 & 20/4$^{*}$ \\
+    Bare class name & 0.40 & 5 & 6/17$^{*}$ & 0.59 & 13 & 17/6$^{*}$ \\
+    ``a photo of \{\}'' & 0.45 & 9 & 11/12 & 0.56 & 10 & 16/6 \\
+    Descriptive wordings & 0.50 & 7 & 17/7 & \textbf{0.67} & \textbf{17} & 22/2$^{*}$ \\
+    \midrule
+    Random ranking (expected) & 0.56 & 10.9 & & & & \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\section{Discussion, Limitations, and Future Work}
+
+\textbf{Scalability and technical limits.}
+The system is zero-shot only, and its rankings are close to chance; nothing here shows that CLIP RN50 recognizes surgical structures well.
+The benchmark has 24 frames and the offsets of \cref{eq:offset} are estimated on the frames they are tested on, so small gains may be noise; the sign test and the worded verdict are there to keep users from over-claiming.
+Inference runs on one CPU in one process: opening a frame takes about 0.4\,s for one user, concurrent users share the model, and a 600\,KB figure per map is noticeable on slow connections.
+
+\textbf{Edge cases.}
+The maps have $7{\times}7$ resolution and cannot outline thin structures.
+The center crop shows the model only 56\% of the width of an $854{\times}480$ frame, so structures at the sides are invisible to it; ground truth is computed on the same crop.
+Uploaded images have no ground truth, and the tool then hides the marks, the check sentence, and the true label.
+When a class has no positive evidence anywhere, the tool says so instead of drawing a map.
+
+\textbf{Visual and usability trade-offs.}
+Scaling each Grad-CAM map to its own peak makes every map readable but hides absolute magnitude; the scale title, the reading sentence, and the raw values on hover say so.
+The rainbow palette matches what users know from published figures but is not ideal for color-vision deficiency, hence the single-hue option and the non-color fallbacks in the tooltip.
+
+\textbf{Ethics, bias, and trust.}
+A polished overlay on a surgical image can be mistaken for a clinical finding.
+Every page states that the tool is for learning only, the limits are listed on the last page, and both scenarios lead users to a failure of the model rather than to a success.
+The bias we expose is the model's own: a web-trained prior that favors some prompts whatever the image shows.
+The frames come from 15 videos of a single procedure, so behavior seen here should not be generalized to other operations, hospitals, or imaging systems.
+Uploads are processed in memory and not stored, and the interface warns against uploading images that could identify a patient.
+
+\textbf{Future work.}
+We would (1)~run a pilot with classmates and then a controlled study of learning outcomes per level; (2)~enlarge the benchmark and estimate offsets on held-out frames; (3)~add a ViT backbone and a surgically adapted checkpoint such as SurgVLP~\cite{Yuan2023SurgVLP} behind the existing model-adapter interface for same-image comparison; and (4)~move inference into the browser to remove the server.
+
+\section{Conclusion}
+
+SurgCLIP Explorer turns a zero-shot CLIP demo for surgical images into a self-sufficient learning path.
+Users first learn what the task, CLIP, and the two maps are, then read hoverable maps against ground truth, and finally create and evaluate their own prompts against a baseline, chance, and noise, with the code behind every figure one click away.
+Keeping the model frozen and investing in interaction made the main lessons easy to reach: a similarity is not a probability, a red region is not a detection, and a result means little until it is compared with chance.
+The same design also taught us something about the model: on these frames CLIP is biased before it is blind.
+
+\section*{Team Contributions}
+
+\todo{Confirm or rewrite; the split below is a draft.}
+\begin{itemize}
+  \item \textbf{Xianwu Zhao:} \todo{e.g., CLIP, Grad-CAM, and attention back end; prompt benchmark and metrics; deployment; Secs.~5 and~6.}
+  \item \textbf{Yameng Ge:} \todo{e.g., \lvl{Learn} page and self-check questions; hover content and color scales; teaser figure; Secs.~1--3.}
+  \item \textbf{TzuChun Lin:} \todo{e.g., \lvl{Experiment} page and developer view; testing; demo video; Secs.~4, 7, and~8.}
+\end{itemize}
+All three members present in the demo video.
+
+\section*{Supplemental Materials}
+
+(1)~Live web application: \todo{\url{https://your-project-url.com}}.
+(2)~Source code with installation, test, and deployment instructions: \url{https://github.com/xianwuzhao233/SurgCLIP-Explorer}.
+(3)~Pre-recorded five-minute presentation video: \todo{\url{https://your-video-url.com}}.
+The repository bundles the 24 sample frames with their label maps; the pretrained RN50 weights are downloaded from their original source at start-up.
+
+\section*{Figure Credits and Copyrights}
+
+The laparoscopic frames in \cref{fig:teaser,fig:case} are from the CholecSeg8k dataset~\cite{Hong2020CholecSeg8k}, used for non-commercial research and education under the dataset's CC BY-NC-SA 4.0 license.
+All figures, overlays, and screenshots were created by the authors.
+
+\acknowledgments{%
+  We thank the course instructor and teaching assistants for the midterm feedback that reshaped this project, and the maintainers of OpenCLIP, PyTorch, Streamlit, and Plotly.}
+
+\bibliographystyle{abbrv-doi-hyperref}
+\bibliography{surgclip}
+
+\appendix
+
+\section{Class Vocabulary and Prompts}
+\label{app:prompts}
+
+The eleven classes are listed in Sec.~2.1.
+Each default text prototype is the normalized mean of the embeddings of five sentences:
+``a laparoscopic image showing \{\}'',
+``a surgical endoscopic image containing \{\}'',
+``a cholecystectomy scene with \{\}'',
+``an endoscopic surgery frame where \{\} is visible'', and
+``a surgical scene containing \{\}''.
+The \emph{descriptive wordings} preset keeps the templates and replaces the class names, in the order above, with:
+``the abdominal wall, pale pink muscle lining the belly'';
+``the liver, a large smooth dark red-brown organ'';
+``the intestine or stomach, pink tubular bowel'';
+``yellow fatty tissue'';
+``a metal surgical grasper instrument with jaws'';
+``thin white fibrous connective tissue'';
+``the cystic duct, a thin tube near the gallbladder'';
+``a metal hook-shaped electrocautery instrument'';
+``the gallbladder, a green-grey sac under the liver'';
+``a dark blue vein on the liver surface''; and
+``a pale band-like ligament attached to the liver''.
+A class counts as present in a frame when it covers at least 0.5\% of the $224{\times}224$ model view.
+
+\section{\lvl{Learn} Self-Check Questions}
+\label{app:quiz}
+
+Each question is multiple choice; after submitting, the page shows the score and one explanatory sentence per question.
+\begin{enumerate}
+  \item (Remember) What was CLIP trained on? \emph{About 400 million image--caption pairs from the web.}
+  \item (Remember) ``Zero-shot'' recognition means: \emph{classes are described in sentences, with no training on labeled examples of them.}
+  \item (Understand) A frame scores 0.28 for ``liver''. What does that tell you? \emph{Only how similar the image is to the liver prompts, compared with the other classes.}
+  \item (Understand) You change the class from ``liver'' to ``grasper''. Which map changes? \emph{Only the Grad-CAM map.}
+\end{enumerate}
+
+\section{Tooltip and Color-Scale Specification}
+\label{app:tooltip}
+
+\begin{table}[h]
+  \caption{Plain-language bands shown as the first line of a tooltip. Grad-CAM bands use $\tilde L^c$; attention bands use the weight as a multiple of the 2.0\% even split.}
+  \label{tab:bands}
+  \scriptsize
+  \centering
+  \begin{tabularx}{\columnwidth}{@{}l l Y@{}}
+    \toprule
+    \textbf{Map} & \textbf{Value} & \textbf{Band and explanation} \\
+    \midrule
+    Grad-CAM & $\ge 0.75$ & Strong support: among the regions that raise this score the most in this image. \\
+             & $\ge 0.40$ & Moderate support: raises the score, but less than the peak. \\
+             & $\ge 0.10$ & Weak support: adds only a little to the score. \\
+             & $< 0.10$ & Little or no support: does not raise the score, or lowers it. \\
+    \addlinespace
+    Attention & $\ge 3\times$ & Heavily attended: far more than an even split. \\
+              & $\ge 1\times$ & Above an even split. \\
+              & $\ge 0.25\times$ & Below an even split. \\
+              & $< 0.25\times$ & Almost ignored: very little of the image summary comes from here. \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\textbf{Grad-CAM tooltip fields:} band and explanation; color value as a fraction of the map's own peak; grid cell (row, column) of $7{\times}7$ and its rank out of 49; cell value and raw signed Grad-CAM value, with negative values flagged as shown at 0; attention-pool weight of the same cell; ground-truth structure at that point (or a note that it is hidden or unavailable).
+\textbf{Attention tooltip fields:} band and explanation; share of the total attention and its multiple of an even split; grid cell and rank; a reminder that the map is the same for every class; ground-truth structure.
+The scale under a Grad-CAM map is titled ``support for \emph{class}: 0 = none, 1 = strongest in this map''; under an attention map, ``share of all attention on a cell (an even split is 2.0\%)''.
+
+\section{Developer-View Excerpt}
+\label{app:dev}
+
+The developer view prints the source of the running functions. The excerpt below is the core of the multi-class Grad-CAM, condensed from \texttt{gradcam.py}.
+
+\begin{lstlisting}
+# forward hook on model.visual.layer4[-1] stores
+# `activation`; a tensor hook appends one gradient
+# per backward pass to `gradients`
+feats = F.normalize(model.encode_image(x).float(), dim=-1)
+targets = F.normalize(text_embeddings, dim=-1)   # w_c
+scores = (feats * targets).sum(dim=-1)           # Eq. (1)
+for i in range(len(targets)):                    # 11 classes
+    scores[i].backward(retain_graph=i < len(targets) - 1)
+
+raw_cams = []
+for g in gradients:
+    w = g.mean(dim=(2, 3), keepdim=True)         # alpha
+    raw_cams.append((w * activation).sum(dim=1)[0])  # signed L
+
+def relative_heat(raw_cam):                      # Eq. (3)
+    positive = np.clip(raw_cam, 0.0, None)
+    return positive / positive.max()
+\end{lstlisting}
+
+\section{Evaluation Details}
+\label{app:metrics}
+
+\textbf{Chance level.}
+For a frame with $m$ of $C$ classes present, the expected average precision of a uniformly random ranking is
+\begin{equation}
+  \mathbb{E}[\mathrm{AP}] = \frac{1}{C}\sum_{k=1}^{C}\frac{1}{k}\left(1 + \frac{(k-1)(m-1)}{C-1}\right),
+\end{equation}
+which the tool averages over the 24 frames ($C=11$; $m$ ranges from 2 to 9 with mean 5.0), giving 0.56.
+The chance level for the top pick is the mean fraction of classes present, 45\%.
+
+\textbf{Sign test.}
+For a prompt set compared with the default prompts, frames whose average precision rises count as wins and frames where it falls as losses; ties are dropped.
+The two-sided $p$-value is the probability of a split at least this lopsided under fair coin flips.
+The tool words $p<0.05$ as ``unlikely to be luck'', $p<0.2$ as ``suggestive, but not conclusive'', and anything else as ``well within noise''.
+
+\textbf{Map statistics in Scenario~1.}
+The pointing check counts a hit when the hottest Grad-CAM cell contains the queried class in at least 10\% of its area, over the 120 present frame--class pairs; chance is the share of cells that qualify.
+Peak height is each map's positive peak divided by the largest peak among the eleven maps of the same frame (120 present and 144 absent pairs).
+Map correlation is the mean pairwise Pearson correlation of the eleven signed $7{\times}7$ grids of a frame, averaged over frames (range 0.75--0.95).
+
+\end{document}

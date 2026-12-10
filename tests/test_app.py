@@ -12,18 +12,34 @@ needs_model = pytest.mark.skipif(
 
 
 def launch(**params) -> AppTest:
+    """Open the site. A plain visit lands on the opening screen, so press Start to reach page 1."""
     app = AppTest.from_file(str(ROOT / "app.py"), default_timeout=180)
     for key, value in params.items():
         app.query_params[key] = value
-    return app.run()
+    app.run()
+    if not params:
+        next(item for item in app.button if item.label == "Start").click().run()
+    return app
 
 
 def metric(app: AppTest, label: str) -> str:
     return next(item.value for item in app.metric if item.label == label)
 
 
+def test_opening_screen_shows_project_and_team() -> None:
+    from surgclip_explorer.ui.content import PROJECT_NAME, PROJECT_SUBTITLE, TEAM
+
+    app = AppTest.from_file(str(ROOT / "app.py"), default_timeout=180).run()
+    assert not app.exception and not app.error
+    assert app.session_state["started"] is False
+    opening = app.markdown[-1].value
+    assert all(text in opening for text in (PROJECT_NAME, PROJECT_SUBTITLE, *TEAM))
+    assert [item.label for item in app.button] == ["Start"]
+    assert not app.title and not app.subheader
+
+
 @needs_model
-def test_first_screen_is_level_one() -> None:
+def test_start_opens_level_one() -> None:
     app = launch()
     assert not app.exception and not app.error
     assert app.title[0].value == "SurgCLIP Explorer"

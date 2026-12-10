@@ -1,6 +1,10 @@
 """All teaching text for the site, kept short on purpose."""
 from __future__ import annotations
 
+PROJECT_NAME = "SurgCLIP Explorer"
+PROJECT_SUBTITLE = "Interactive Surgical Scene Recognition and Class-Specific Grad-CAM"
+TEAM = ("Xianwu Zhao", "Yameng Ge", "TzuChun Lin")
+
 PAGES = ("learn", "explore", "experiment", "built")
 
 PAGE_META = {

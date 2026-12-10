@@ -22,6 +22,7 @@ PROJECT_ROOT = Path(__file__).resolve().parents[3]
 DEFAULT_SAMPLE = "sample_05"
 DEFAULT_CLASS = "liver"
 MAP_GRADCAM, MAP_ATTENTION = "Grad-CAM", "Attention"
+START_LINK_KEYS = ("level", "sample", "class", "map", "preset", "dev")
 
 # Widget keys whose values must survive a visit to a page that does not render them.
 PERSISTENT_KEYS = (
@@ -37,6 +38,8 @@ def init_state() -> None:
     if "initialised" not in state:
         params = st.query_params
         state["level"] = params.get("level") if params.get("level") in PAGES else "learn"
+        # The opening screen shows on a plain visit; a start link goes straight to its page.
+        state["started"] = any(key in params for key in START_LINK_KEYS)
         state["dev_view"] = params.get("dev") in ("1", "true")
         state["sample_id"] = params.get("sample", DEFAULT_SAMPLE)
         state["target_class"] = params.get("class") if params.get("class") in SURGICAL_CLASSES else DEFAULT_CLASS

@@ -27,6 +27,7 @@ The model is used zero-shot only. Nothing is trained or fine-tuned.
 - **Ground truth next to every result** for the 24 bundled frames. You can also use your own image.
 - **Live prompt experiments**, scored against the default prompts and against a random ranking, with a sign test for noise.
 - **Developer view**, a switch at the top right: the source of the functions behind each figure, the live tensors, and a snippet that reproduces the numbers.
+- **Opening screen.** A plain visit starts on a title screen with the project name and the team; **Start** opens page 1. Start links skip it.
 - **Start links** for demonstrations, for example `?level=explore&sample=sample_11&class=grasper&map=attention`. Parameters: `level` (`learn`, `explore`, `experiment`, `built`), `sample`, `class`, `map` (`attention`), `preset` (`default`, `bare`, `photo`, `descriptive`), `dev`.
 
 ## What the benchmark shows

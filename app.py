@@ -12,11 +12,11 @@ sys.path.insert(0, str(PROJECT_ROOT / "src"))
 import streamlit as st
 
 from surgclip_explorer.config import load_config
-from surgclip_explorer.ui import built, experiment, explore, learn
+from surgclip_explorer.ui import built, experiment, explore, intro, learn
 from surgclip_explorer.ui.common import get_samples, init_state
-from surgclip_explorer.ui.content import PAGE_META, PAGES
+from surgclip_explorer.ui.content import PAGE_META, PAGES, PROJECT_NAME
 
-st.set_page_config(page_title="SurgCLIP Explorer", page_icon="🔬", layout="wide", initial_sidebar_state="collapsed")
+st.set_page_config(page_title=PROJECT_NAME, page_icon="🔬", layout="wide", initial_sidebar_state="collapsed")
 st.markdown(
     """
     <style>
@@ -31,10 +31,13 @@ CONFIG = load_config()
 RENDERERS = {"learn": learn, "explore": explore, "experiment": experiment, "built": built}
 
 init_state()
+if not st.session_state["started"]:
+    intro.render()
+    st.stop()
 samples = get_samples()
 
 title, developer = st.columns([4, 1], vertical_alignment="bottom")
-title.title("SurgCLIP Explorer")
+title.title(PROJECT_NAME)
 developer.toggle(
     "Developer view", key="dev_view",
     help="Show the source code and live numbers under every figure.",
