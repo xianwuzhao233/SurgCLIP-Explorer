@@ -4,7 +4,11 @@ import pytest
 from streamlit.testing.v1 import AppTest
 
 ROOT = Path(__file__).resolve().parents[1]
-HAS_WEIGHTS = (ROOT / "model_cache" / "RN50.pt").is_file()
+CACHE = ROOT / "model_cache"
+# Either the legacy OpenAI RN50.pt or the Hugging Face download that the app makes on first start.
+HAS_WEIGHTS = (CACHE / "RN50.pt").is_file() or any(
+    item.is_file() and item.stat().st_size > 100_000_000 for item in CACHE.rglob("*")
+)
 HAS_SAMPLES = (ROOT / "assets" / "samples" / "manifest.json").is_file()
 needs_model = pytest.mark.skipif(
     not (HAS_WEIGHTS and HAS_SAMPLES), reason="needs the cached RN50 weights and the bundled sample frames"
